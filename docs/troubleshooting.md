@@ -94,6 +94,18 @@ The same gap exists in `deploy.yml`: without this fixture, `s11_validate_e2e` ju
 
 **Cause:** a Langfuse project is identified entirely by which API key pair authenticates a trace — there is no other routing (see `shared/surveil_core/agents/tracing.py`'s `auth = base64.b64encode(f"{public_key}:{secret_key}".encode())`). Reusing the same `LANGFUSE_PUBLIC_KEY`/`LANGFUSE_SECRET_KEY` pair across multiple unrelated codebases means every one of those codebases' traces lands in that same single Langfuse project, indistinguishable by default. **Fix:** either mint a dedicated Langfuse project + key pair for this system (cleanest separation, its own dashboards), or — if reusing one key pair across projects is a deliberate choice — rely on the `service.name` OTel resource attribute this project's `tracing.py` sets (`azure-agentic-video-surveillance` by default, overridable via `OTEL_SERVICE_NAME`) to filter/search for just this system's spans inside the shared project. Note this resource attribute only applies when this process creates its own `TracerProvider` (the Function App, and the local `diagnose_webrtc.py` CLI) — the backend Container App's provider is already created by `configure_azure_monitor()` before Langfuse tracing is configured, and a `Resource` can't be amended after a `TracerProvider` is constructed, so its Langfuse spans keep whatever cloud role name Azure Monitor's OTel distro assigned by default unless `OTEL_SERVICE_NAME` is set as an app setting before that call.
 
+### 22. `s07_deploy_function` fails with `No such file or directory: 'pip'`
+
+**Cause:** step 7 called bare `pip`, which only resolves when the venv is activated. Running `.venv/bin/surveil-deploy deploy` directly (the documented way) leaves `.venv/bin` off `PATH`. **Fix:** step 7 now runs `sys.executable -m pip`, the interpreter running the CLI itself (`_pip_install_command()` in `s07_deploy_function.py`, covered by `tests/test_deploy_function_step.py`).
+
+### 23. Function indexes 0 functions / backend fails its startup probe: `No module named 'httpx'`
+
+**Cause:** `semantic-kernel==1.34.0` imports `httpx` but never declares it; it used to arrive transitively through `openai`, which is unpinned. `openai` 3.x replaced `httpx` with `httpx2`, so a fresh install months later had no `httpx` at all: the Function host indexed zero functions (no `AnalyzeFrame`, so no `blobs_extension` key either) and the backend Container App crashed at import. **Fix:** pin `httpx==0.28.1` in both `function/requirements.txt` and `shared/pyproject.toml`, the same version the root `pyproject.toml` already pins. Confirmed live: after the pin, `AnalyzeFrame` indexed and `/api/v1/health` returned 200.
+
+### 24. `s07_deploy_function` fails with `KeyError: 'blobs_extension'`
+
+**Cause:** the Function host only creates the `blobs_extension` system key after it indexes the blob-triggered function, some seconds to minutes after `az functionapp restart`. Step 7 read `az functionapp keys list` once, immediately after the restart, so a fast read raced the indexing. **Fix:** `_blobs_extension_key()` retries the read every 10s for up to 24 attempts (~4 min) and, if the key never appears, fails with a message pointing at the Function's import errors in Application Insights (usually the real cause, see #23). Covered by `tests/test_deploy_function_step.py`.
+
 ### Rebuilding after a backend or Function code change
 
 `surveil-deploy deploy` skips any step already marked complete in `deployment_state.json` — that's what makes resuming a *failed* deployment fast, but it also means re-running `deploy` after editing `backend/` or `function/` code does nothing by default, since `s05_build_backend`/`s07_deploy_function` are already marked done. Two options:
