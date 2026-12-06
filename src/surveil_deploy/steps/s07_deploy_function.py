@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import shutil
+import sys
 import time
 import zipfile
 from datetime import datetime, timezone
@@ -114,6 +115,31 @@ def _retry_rbac_propagation(description: str, action):  # noqa: ANN001, ANN202
             time.sleep(RBAC_PROPAGATION_DELAY_SECONDS)
 
 
+def _blobs_extension_key(function_app_name: str, resource_group: str) -> str:
+    # The host only creates the "blobs_extension" system key once it has
+    # indexed the blob-triggered function, which happens some time after the
+    # restart in run(). Reading it once raced that and failed with
+    # KeyError: 'blobs_extension' -- confirmed in a live deploy.
+    for attempt in range(1, FUNCTION_READY_RETRIES + 1):
+        system_keys = run_json(
+            ["az", "functionapp", "keys", "list", "--name", function_app_name,
+             "--resource-group", resource_group, "-o", "json"],
+        ).get("systemKeys") or {}
+        if "blobs_extension" in system_keys:
+            return system_keys["blobs_extension"]
+        if attempt == FUNCTION_READY_RETRIES:
+            raise RuntimeError(
+                f"{function_app_name} has no 'blobs_extension' system key after "
+                f"{FUNCTION_READY_RETRIES} attempts -- check that AnalyzeFrame indexed "
+                "(Application Insights traces for import errors)"
+            )
+        log_info(
+            f"blobs_extension key not created yet (Function still indexing) "
+            f"-- retrying ({attempt}/{FUNCTION_READY_RETRIES})"
+        )
+        time.sleep(FUNCTION_READY_DELAY_SECONDS)
+
+
 def _ensure_blob_created_event_subscription(storage_account: str, resource_group: str, function_app_name: str) -> None:
     """Creates the Event Grid subscription that fires AnalyzeFrame on new blobs.
 
@@ -137,10 +163,7 @@ def _ensure_blob_created_event_subscription(storage_account: str, resource_group
          "--resource-group", resource_group, "--query", "id", "-o", "tsv"],
         stream=False,
     ).stdout.strip()
-    system_key = run_json(
-        ["az", "functionapp", "keys", "list", "--name", function_app_name,
-         "--resource-group", resource_group, "-o", "json"],
-    )["systemKeys"]["blobs_extension"]
+    system_key = _blobs_extension_key(function_app_name, resource_group)
     webhook_endpoint = (
         f"https://{function_app_name}.azurewebsites.net/runtime/webhooks/blobs"
         f"?functionName=Host.Functions.AnalyzeFrame&code={system_key}"
@@ -170,6 +193,26 @@ def _ensure_blob_created_event_subscription(storage_account: str, resource_group
             time.sleep(FUNCTION_READY_DELAY_SECONDS)
 
 
+def _pip_install_command(function_dir: Path, packages_dir: Path) -> list[str]:
+    # sys.executable -m pip, not bare "pip": bare "pip" only resolves when the
+    # venv is activated, so `.venv/bin/surveil-deploy deploy` failed here.
+    return [
+        sys.executable, "-m", "pip", "install", "--only-binary=:all:", *_PYTHON_TAGS,
+        # pybars4/PyMeta3 (transitive deps of semantic-kernel, via
+        # openapi_core -> prance's Handlebars templating) publish no
+        # wheel on PyPI at all, only an sdist -- which --only-binary
+        # can't build cross-platform. Both build as universal
+        # (py3-none-any, pure Python, no native code) wheels, so
+        # they're vendored here once and installed from that local
+        # cache instead -- confirmed the hard way after this step
+        # failed against a real deploy with "No matching
+        # distribution found for pybars4".
+        "--find-links", str(function_dir / "vendor_wheels"),
+        "--target", str(packages_dir),
+        "-r", "requirements.txt",
+    ]
+
+
 def run(config: DeployConfig, state: DeploymentState) -> dict:
     log_step(7, 12, STEP_TITLE)
 
@@ -193,24 +236,7 @@ def run(config: DeployConfig, state: DeploymentState) -> dict:
         if packages_dir.exists():
             shutil.rmtree(packages_dir)
         packages_dir.mkdir(parents=True)
-        run_command(
-            [
-                "pip", "install", "--only-binary=:all:", *_PYTHON_TAGS,
-                # pybars4/PyMeta3 (transitive deps of semantic-kernel, via
-                # openapi_core -> prance's Handlebars templating) publish no
-                # wheel on PyPI at all, only an sdist -- which --only-binary
-                # can't build cross-platform. Both build as universal
-                # (py3-none-any, pure Python, no native code) wheels, so
-                # they're vendored here once and installed from that local
-                # cache instead -- confirmed the hard way after this step
-                # failed against a real deploy with "No matching
-                # distribution found for pybars4".
-                "--find-links", str(function_dir / "vendor_wheels"),
-                "--target", str(packages_dir),
-                "-r", "requirements.txt",
-            ],
-            cwd=function_dir,
-        )
+        run_command(_pip_install_command(function_dir, packages_dir), cwd=function_dir)
 
         log_info(f"Building deployment package for {function_app_name}")
         if zip_path.exists():

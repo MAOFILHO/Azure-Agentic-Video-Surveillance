@@ -68,13 +68,10 @@ Both channels are backed by one Azure Communication Services (ACS) resource ([`i
 
 Example alert email as actually delivered by this pipeline:
 
-<img width="1103" height="394" alt="Screenshot 2026-07-29 at 4 02 52 PM" src="https://github.com/user-attachments/assets/bcd73716-f840-43cb-95c1-82d353ba80d0" />
-<img width="100%" height="1" alt="" src="https://github.com/user-attachments/assets/f2af28ee-a373-4488-89e5-2b84d5da9620" />
+<img width="990" alt="Critical alert email (gun, person) delivered by ACS" src="docs/screenshots/alert-email.jpg" />
+<hr>
 <br><br>
 
-<img width="1092" height="498" alt="Screenshot 2026-07-29 at 10 32 49 AM" src="https://github.com/user-attachments/assets/ffb1bd5a-cf8e-49ea-aff7-a425cd81ba0b" />
-<img width="100%" height="1" alt="" src="https://github.com/user-attachments/assets/f2af28ee-a373-4488-89e5-2b84d5da9620" />
-<br><br>
 
 ### Dashboard & Access
 
@@ -307,10 +304,10 @@ flowchart LR
         OIDC --> Pipeline --> Smoke --> Teardown
     end
 ```
-<img width="100%" height="1" alt="" src="https://github.com/user-attachments/assets/f2af28ee-a373-4488-89e5-2b84d5da9620" />
+<hr>
 <br><br>
-<img width="1407" height="633" alt="Screenshot 2026-07-29 at 11 55 29 AM" src="https://github.com/user-attachments/assets/9ab513ce-7dd6-42fe-a784-f717a001d2d0" />
-<img width="100%" height="1" alt="" src="https://github.com/user-attachments/assets/f2af28ee-a373-4488-89e5-2b84d5da9620" />
+<img width="1100" alt="GitHub Actions CI run: python-tests, agentic-ai-tests, bicep-validate, frontend-build all green" src="docs/screenshots/github-actions-ci-run.jpg" />
+<hr>
 <br><br>
 
 > **Known gotcha:** `s03_deploy_infra` and `s07_deploy_function` are more tightly coupled than the stage numbering suggests — cherry-picking `s03` alone can silently break the Function's code reference. Full explanation in [Lessons Learned](docs/lessonslearned.md).
@@ -464,7 +461,6 @@ Application Insights (above) answers "did this agent run, and what did it decide
 - **Isolated from other projects sharing the same Langfuse account.** Every span carries `service.name=azure-agentic-video-surveillance` and a `langfuse.environment` tag (`production` for the deployed Function/backend, override via `LANGFUSE_TRACING_ENVIRONMENT` for local runs) as OTel resource attributes, so this system's traces can be filtered out from any other, unrelated codebase reusing the same Langfuse project/API key.
 - **Dual-export, not a replacement.** Nothing about the existing Application Insights instrumentation changes — every span still reaches Azure Monitor too; Langfuse is an additional destination for the LLM-specific detail Application Insights doesn't model well (prompts/completions as span *events*, not span input/output).
 
-<img width="1421" height="670" alt="Screenshot 2026-07-29 at 10 43 18 AM" src="https://github.com/user-attachments/assets/5fd03a27-2258-4cd8-8939-b19215e31b2a" />
 
 
 ### Deployment
@@ -485,7 +481,7 @@ See [docs/design-decisions.md](docs/design-decisions.md).
 | Azure Functions Core Tools | 4.x | `npm install -g azure-functions-core-tools@4 --unsafe-perm true` |
 | Git | 2.40+ | `brew install git` |
 
-<img width="840" height="609" alt="Screenshot 2026-07-25 at 10 44 44 AM" src="https://github.com/user-attachments/assets/8ab2b31c-1106-478b-bbef-da5a2b136c6c" />
+<img width="900" alt="surveil-deploy smoke-test --stage pre: all 6 prerequisite checks pass" src="docs/screenshots/cli-smoke-test-pre.png" />
 
 
 **Azure subscription** with **Contributor** role is sufficient — unlike accelerators that provision cross-resource RBAC role assignments requiring Owner, this template's only role assignments are scoped to resources it creates itself (Storage, Cognitive Services, Container Registry), which Contributor can grant.
@@ -572,13 +568,13 @@ surveil-deploy smoke-test --stage pre     # ~5s: verify local prerequisites
 surveil-deploy deploy                     # ~10-20 min: full deployment (12 stages)
 ```
 
-<img width="916" height="326" alt="Screenshot 2026-07-25 at 10 52 31 AM" src="https://github.com/user-attachments/assets/66842c9c-f13f-4f29-afc5-8aa2f0d88546" />
+<img width="900" alt="surveil-deploy deploy: all 12 stages complete, live URLs printed" src="docs/screenshots/cli-deploy-complete.png" />
 
-<img width="100%" height="1" alt="" src="https://github.com/user-attachments/assets/f2af28ee-a373-4488-89e5-2b84d5da9620" />
+<hr>
 <br><br>
-<img width="882" height="649" alt="Screenshot 2026-07-25 at 11 32 30 AM" src="https://github.com/user-attachments/assets/a2efca6e-a3cb-4dce-a163-a77cba0c09ab" />
+<img width="900" alt="surveil-deploy smoke-test --stage post: health checks, end-to-end alert and live NL Query Agent all pass" src="docs/screenshots/cli-smoke-test-post.png" />
 
-<img width="100%" height="1" alt="" src="https://github.com/user-attachments/assets/f2af28ee-a373-4488-89e5-2b84d5da9620" />
+<hr>
 <br><br>
 
 
@@ -652,7 +648,7 @@ surveil-deploy status                # show pipeline progress
 surveil-deploy smoke-test --stage pre|post
 ```
 
-<img width="882" height="649" alt="Screenshot 2026-07-25 at 11 32 30 AM" src="https://github.com/user-attachments/assets/c80256d2-b33b-4937-86bf-7b2eff9ad607" />
+<img width="900" alt="surveil-deploy status: pipeline progress, all stages complete" src="docs/screenshots/cli-status.png" />
 
 
 
@@ -665,7 +661,6 @@ surveil-deploy teardown             # delete the resource group
 az group delete --name surveil-rg --yes --no-wait
 ```
 
-<img width="953" height="219" alt="Screenshot 2026-07-25 at 6 12 30 PM" src="https://github.com/user-attachments/assets/71847d3b-b09f-4a61-a4df-bc3694750f1d" />
 
 
 
@@ -676,7 +671,7 @@ surveil-deploy teardown --purge
 ```
 Unlike a plain `teardown` (which fires `az group delete --no-wait` and returns immediately), `--purge` blocks — it polls for the resource group to actually finish deleting (up to 15 minutes) before checking for and purging soft-deleted accounts, since Azure only reports them as soft-deleted once the group they lived in is fully gone. Each purge call is individually time-boxed (30s) so one slow purge can't stall the others — see `src/surveil_deploy/steps/s12_teardown.py`.
 
-<img width="918" height="352" alt="Screenshot 2026-07-25 at 7 55 43 PM" src="https://github.com/user-attachments/assets/9c1e317a-5dd4-4a18-a5ed-c5fbec958f2a" />
+<img width="900" alt="surveil-deploy teardown -y --purge" src="docs/screenshots/cli-teardown-purge.png" />
 
 
 
@@ -685,87 +680,40 @@ Purge calls are individually time-boxed (30s), so a slow purge can't stall the r
 
 ## Web App Screenshots
 
-<img width="1147" height="525" alt="Screenshot 2026-07-25 at 11 07 40 AM" src="https://github.com/user-attachments/assets/2241f70c-fb65-4e3b-9a31-dd24f1803168" />
-
-<img width="100%" height="1" alt="" src="https://github.com/user-attachments/assets/f2af28ee-a373-4488-89e5-2b84d5da9620" />
+<img width="1100" alt="Capture tab: live capture from the demo video, frames sent every 3s" src="docs/screenshots/dashboard-capture-demo-video.jpg" />
+<hr>
 <br><br>
-<img width="508" height="538" alt="Screenshot 2026-07-25 at 11 08 00 AM" src="https://github.com/user-attachments/assets/eb1f4f28-b171-4cd7-9945-ceb095287a36" />
-
-<img width="100%" height="1" alt="" src="https://github.com/user-attachments/assets/f2af28ee-a373-4488-89e5-2b84d5da9620" />
+<img width="1100" alt="Event History with Azure AI Vision captions and Live Alerts at Low/Medium/High/Critical severity" src="docs/screenshots/dashboard-event-history-live-alerts.jpg" />
+<hr>
 <br><br>
-<img width="1162" height="650" alt="Screenshot 2026-07-25 at 11 08 17 AM" src="https://github.com/user-attachments/assets/923ddb68-3e66-467a-b42c-80afa3d346a7" />
-
-<img width="100%" height="1" alt="" src="https://github.com/user-attachments/assets/f2af28ee-a373-4488-89e5-2b84d5da9620" />
+<img width="1100" alt="AI Agents tab: TriageAgent and Orchestrator decisions per frame" src="docs/screenshots/dashboard-ai-agents-activity.jpg" />
+<hr>
 <br><br>
-<img width="1146" height="641" alt="Screenshot 2026-07-29 at 12 07 26 PM" src="https://github.com/user-attachments/assets/a336d99f-085d-4859-a25e-c0f1cb37c7cb" />
-
-<img width="100%" height="1" alt="" src="https://github.com/user-attachments/assets/f2af28ee-a373-4488-89e5-2b84d5da9620" />
+<img width="1100" alt="Observability tab: backend health, request counts and recent exceptions from Application Insights" src="docs/screenshots/dashboard-observability.jpg" />
+<hr>
 <br><br>
-<img width="963" height="666" alt="Screenshot 2026-07-25 at 11 12 23 AM" src="https://github.com/user-attachments/assets/d25a540e-dd7b-49a9-bdb0-f2a69c5c680c" />
-
-<img width="100%" height="1" alt="" src="https://github.com/user-attachments/assets/f2af28ee-a373-4488-89e5-2b84d5da9620" />
+<img width="1100" alt="Settings tab: live alert configuration and severity levels" src="docs/screenshots/dashboard-settings.jpg" />
+<hr>
 <br><br>
-<img width="680" height="612" alt="Screenshot 2026-07-25 at 11 13 02 AM" src="https://github.com/user-attachments/assets/94051029-5971-4ede-a3f2-2c1cfcafe822" />
-
-<img width="100%" height="1" alt="" src="https://github.com/user-attachments/assets/f2af28ee-a373-4488-89e5-2b84d5da9620" />
+<img width="1100" alt="Profile tab: Azure AD identity from Static Web Apps auth (redacted)" src="docs/screenshots/dashboard-profile.jpg" />
+<hr>
 <br><br>
-<img width="915" height="824" alt="Screenshot 2026-07-24 at 11 29 22 AM" src="https://github.com/user-attachments/assets/b03a5c91-ebaf-461d-9f5e-5788a6487096" />
-
-<img width="100%" height="1" alt="" src="https://github.com/user-attachments/assets/f2af28ee-a373-4488-89e5-2b84d5da9620" />
+<img width="1100" alt="Audit Trail tab: user-facing actions (redacted)" src="docs/screenshots/dashboard-audit-trail.jpg" />
+<hr>
 <br><br>
-<img width="912" height="824" alt="Screenshot 2026-07-24 at 11 30 18 AM" src="https://github.com/user-attachments/assets/b4e1a7a5-b0c2-49c8-942e-04b1e7b001ef" />
-
-<img width="100%" height="1" alt="" src="https://github.com/user-attachments/assets/f2af28ee-a373-4488-89e5-2b84d5da9620" />
+<img width="1100" alt="Azure portal: the surveil-rg resource group (19 resources)" src="docs/screenshots/azure-resource-group.jpg" />
+<hr>
 <br><br>
-<img width="915" height="829" alt="Screenshot 2026-07-24 at 11 30 43 AM" src="https://github.com/user-attachments/assets/d751ec0a-06ab-44de-a3bb-1d91716d247d" />
-
-<img width="100%" height="1" alt="" src="https://github.com/user-attachments/assets/f2af28ee-a373-4488-89e5-2b84d5da9620" />
+<img width="1100" alt="Azure portal: resource visualizer for surveil-rg" src="docs/screenshots/azure-resource-visualizer.jpg" />
+<hr>
 <br><br>
-<img width="1164" height="663" alt="Screenshot 2026-07-28 at 6 05 03 PM" src="https://github.com/user-attachments/assets/d3216e1e-d766-421c-af90-28a2d8364e86" />
-
-<img width="100%" height="1" alt="" src="https://github.com/user-attachments/assets/f2af28ee-a373-4488-89e5-2b84d5da9620" />
+<img width="1100" alt="Azure portal: Function App with the blob-triggered AnalyzeFrame function enabled" src="docs/screenshots/azure-function-app.jpg" />
+<hr>
 <br><br>
-<img width="906" height="615" alt="Screenshot 2026-07-28 at 4 39 09 PM" src="https://github.com/user-attachments/assets/7a2dceb0-0943-4440-b8bd-a15b05a3b04b" />
-
-<img width="100%" height="1" alt="" src="https://github.com/user-attachments/assets/f2af28ee-a373-4488-89e5-2b84d5da9620" />
+<img width="1100" alt="Application Insights transaction search: TriageAgent traces" src="docs/screenshots/azure-appinsights-agent-traces.jpg" />
+<hr>
 <br><br>
-<img width="1147" height="652" alt="Screenshot 2026-07-25 at 12 19 18 AM" src="https://github.com/user-attachments/assets/f53bdab9-1746-4100-8271-1a3d8823314d" />
-
-<img width="100%" height="1" alt="" src="https://github.com/user-attachments/assets/f2af28ee-a373-4488-89e5-2b84d5da9620" />
-<br><br>
-<img width="1132" height="561" alt="Screenshot 2026-07-25 at 12 23 52 AM" src="https://github.com/user-attachments/assets/05b5bd9d-622c-4764-8637-21f343871d58" />
-
-<img width="100%" height="1" alt="" src="https://github.com/user-attachments/assets/f2af28ee-a373-4488-89e5-2b84d5da9620" />
-<br><br>
-<img width="612" height="610" alt="Screenshot 2026-07-25 at 12 23 35 AM" src="https://github.com/user-attachments/assets/ed6e5ee2-7bb5-4588-aa5c-7f55b61e9b2f" />
-
-<img width="100%" height="1" alt="" src="https://github.com/user-attachments/assets/f2af28ee-a373-4488-89e5-2b84d5da9620" />
-<br><br>
-<img width="1174" height="645" alt="Screenshot 2026-07-25 at 12 14 50 AM" src="https://github.com/user-attachments/assets/dfb7d9d9-86c1-42ec-895f-381616236c4a" />
-
-<img width="100%" height="1" alt="" src="https://github.com/user-attachments/assets/f2af28ee-a373-4488-89e5-2b84d5da9620" />
-<br><br>
-<img width="1159" height="657" alt="Screenshot 2026-07-25 at 12 17 12 AM" src="https://github.com/user-attachments/assets/fcee3e0a-d028-40ab-a8f4-1c09e3fa474e" />
-
-<img width="100%" height="1" alt="" src="https://github.com/user-attachments/assets/f2af28ee-a373-4488-89e5-2b84d5da9620" />
-<br><br>
-<img width="1136" height="575" alt="Screenshot 2026-07-29 at 9 51 02 AM" src="https://github.com/user-attachments/assets/ec8b0d2d-3c94-45a7-98af-0815ac949e49" />
-
-<img width="100%" height="1" alt="" src="https://github.com/user-attachments/assets/f2af28ee-a373-4488-89e5-2b84d5da9620" />
-<br><br>
-<img width="1157" height="623" alt="Screenshot 2026-07-28 at 6 06 12 PM" src="https://github.com/user-attachments/assets/99c29d9d-6261-44c1-818e-131182249878" />
-
-<img width="100%" height="1" alt="" src="https://github.com/user-attachments/assets/f2af28ee-a373-4488-89e5-2b84d5da9620" />
-<br><br>
-<img width="1146" height="667" alt="Screenshot 2026-07-29 at 9 51 29 AM" src="https://github.com/user-attachments/assets/e34d0df5-6090-48ea-9102-b877d55a6a61" />
-
-<img width="100%" height="1" alt="" src="https://github.com/user-attachments/assets/f2af28ee-a373-4488-89e5-2b84d5da9620" />
-<br><br>
-<img width="1143" height="663" alt="Screenshot 2026-07-29 at 9 50 38 AM" src="https://github.com/user-attachments/assets/41f7ae66-dbf0-4749-a8e4-4d543024d305" />
-
-<img width="100%" height="1" alt="" src="https://github.com/user-attachments/assets/f2af28ee-a373-4488-89e5-2b84d5da9620" />
-<br><br>
-<img width="1144" height="664" alt="Screenshot 2026-07-29 at 9 50 50 AM" src="https://github.com/user-attachments/assets/1d78e3a4-8477-4f69-aaba-b0e6869bfb41" />
+<img width="1100" alt="Application Insights end-to-end transaction for one AnalyzeFrame run" src="docs/screenshots/azure-appinsights-end-to-end-transaction.jpg" />
 
 
 ## Troubleshooting
